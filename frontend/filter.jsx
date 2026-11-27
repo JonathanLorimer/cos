@@ -1,11 +1,11 @@
 import { render } from "preact";
-import { signal, effect } from "@preact/signals";
+import { useSignal, useSignalEffect } from "@preact/signals";
 
 function Filter({ tableId }) {
-  const query = signal("");
-  const shown = signal(0);
+  const query = useSignal("");
+  const shown = useSignal(0);
 
-  effect(() => {
+  useSignalEffect(() => {
     const table = document.getElementById(tableId);
     if (!table) return;
     const rows = table.querySelectorAll("tbody tr");
