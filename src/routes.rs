@@ -56,6 +56,8 @@ pub fn router() -> Router<SharedState> {
         .route("/initiatives/classify", axum::routing::post(classify_now))
         .route("/initiatives/{id}", get(initiative_detail).delete(delete_initiative))
         .route("/sources", get(sources_page))
+        .route("/sources/slack/clear", axum::routing::post(clear_slack_entries))
+        .route("/sources/linear/clear", axum::routing::post(clear_linear_entries))
 }
 
 async fn dashboard(State(state): State<SharedState>) -> Html<String> {
@@ -474,15 +476,69 @@ async fn initiative_detail(State(state): State<SharedState>, Path(id): Path<i64>
 
 // --- sources ---
 
+// `cleared` is only set on the response to a clear-before POST, so the
+// sources page itself never shows a stale "cleared N" banner.
+fn slack_source_value(state: &SharedState, cleared: Option<usize>) -> serde_json::Value {
+    json!({
+        "key": "slack",
+        "label": "Slack",
+        "configured": crate::slack::SlackClient::from_env().is_some(),
+        "description": "src/slack.rs — search.messages, reactions.list. Requires SLACK_USER_TOKEN.",
+        "cursor": db::get_cursor(&state.db, "slack").unwrap(),
+        "cleared": cleared,
+    })
+}
+
+fn linear_source_value(state: &SharedState, cleared: Option<usize>) -> serde_json::Value {
+    json!({
+        "key": "linear",
+        "label": "Linear",
+        "configured": crate::linear::LinearClient::from_env().is_some(),
+        "description": "src/linear.rs — assignedIssues, createdIssues, notifications. Requires LINEAR_API_KEY.",
+        "cursor": db::get_cursor(&state.db, "linear").unwrap(),
+        "cleared": cleared,
+    })
+}
+
 async fn sources_page(State(state): State<SharedState>) -> Html<String> {
     render(
         &state,
         "sources.html",
         json!({
             "active": "sources",
-            "slack_configured": crate::slack::SlackClient::from_env().is_some(),
+            "sources": [slack_source_value(&state, None), linear_source_value(&state, None)],
             "github_configured": crate::github::GithubClient::from_env().is_some(),
-            "linear_configured": crate::linear::LinearClient::from_env().is_some(),
         }),
+    )
+}
+
+#[derive(Deserialize)]
+struct ClearBefore {
+    before: String,
+}
+
+async fn clear_slack_entries(
+    State(state): State<SharedState>,
+    Form(form): Form<ClearBefore>,
+) -> Html<String> {
+    let cutoff = format!("{}T00:00:00Z", form.before);
+    let cleared = db::clear_slack_entries_before(&state.db, &cutoff).unwrap();
+    render(
+        &state,
+        "partials/source_card.html",
+        json!({ "source": slack_source_value(&state, Some(cleared)) }),
+    )
+}
+
+async fn clear_linear_entries(
+    State(state): State<SharedState>,
+    Form(form): Form<ClearBefore>,
+) -> Html<String> {
+    let cutoff = format!("{}T00:00:00Z", form.before);
+    let cleared = db::clear_linear_entries_before(&state.db, &cutoff).unwrap();
+    render(
+        &state,
+        "partials/source_card.html",
+        json!({ "source": linear_source_value(&state, Some(cleared)) }),
     )
 }

@@ -1,0 +1,23 @@
+<div id="source-{{ source.key }}" class="rounded-lg border border-slate-200 bg-white p-4">
+  <div class="flex items-center justify-between">
+    <div class="font-medium text-sm">{{ source.label }}</div>
+    {% if source.configured %}
+    <span class="text-xs rounded px-2 py-0.5 bg-green-100 text-green-700">configured</span>
+    {% else %}
+    <span class="text-xs rounded px-2 py-0.5 bg-slate-100 text-slate-500">not configured</span>
+    {% endif %}
+  </div>
+  <div class="text-xs text-slate-500 mt-1">{{ source.description }}</div>
+  <div class="text-xs text-slate-400 mt-2">cursor: last synced {{ source.cursor | short_date }}</div>
+  {% if source.cleared is defined and source.cleared is not none %}
+  <div class="text-xs text-green-700 mt-1">
+    Cleared {{ source.cleared }} entr{% if source.cleared == 1 %}y{% else %}ies{% endif %} before the selected date.
+  </div>
+  {% endif %}
+  <form class="flex items-center gap-2 mt-3" hx-post="/sources/{{ source.key }}/clear" hx-target="#source-{{ source.key }}" hx-swap="outerHTML"
+        hx-confirm="Permanently delete all {{ source.label }} entries older than this date? This cannot be undone.">
+    <label class="text-xs text-slate-500">Clear entries before</label>
+    <input type="date" name="before" required class="text-xs border border-slate-300 rounded px-2 py-1" />
+    <button type="submit" class="text-xs text-red-600 hover:text-red-800 border border-red-200 rounded px-2 py-1">Clear</button>
+  </form>
+</div>

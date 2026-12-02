@@ -8,17 +8,9 @@
   data this cycle," not a crash (see <code class="text-xs bg-slate-100 px-1 py-0.5 rounded">src/poller.rs</code>).
 </p>
 <div class="grid gap-4">
-  <div class="rounded-lg border border-slate-200 bg-white p-4">
-    <div class="flex items-center justify-between">
-      <div class="font-medium text-sm">Slack</div>
-      {% if slack_configured %}
-      <span class="text-xs rounded px-2 py-0.5 bg-green-100 text-green-700">configured</span>
-      {% else %}
-      <span class="text-xs rounded px-2 py-0.5 bg-slate-100 text-slate-500">not configured</span>
-      {% endif %}
-    </div>
-    <div class="text-xs text-slate-500 mt-1">src/slack.rs — search.messages, reactions.list. Requires SLACK_USER_TOKEN.</div>
-  </div>
+  {% for source in sources %}
+  {% include "partials/source_card.html" %}
+  {% endfor %}
   <div class="rounded-lg border border-slate-200 bg-white p-4">
     <div class="flex items-center justify-between">
       <div class="font-medium text-sm">GitHub</div>
@@ -29,17 +21,7 @@
       {% endif %}
     </div>
     <div class="text-xs text-slate-500 mt-1">src/github.rs — PR status sync for tracked links. Requires GITHUB_TOKEN.</div>
-  </div>
-  <div class="rounded-lg border border-slate-200 bg-white p-4">
-    <div class="flex items-center justify-between">
-      <div class="font-medium text-sm">Linear</div>
-      {% if linear_configured %}
-      <span class="text-xs rounded px-2 py-0.5 bg-green-100 text-green-700">configured</span>
-      {% else %}
-      <span class="text-xs rounded px-2 py-0.5 bg-slate-100 text-slate-500">not configured</span>
-      {% endif %}
-    </div>
-    <div class="text-xs text-slate-500 mt-1">src/linear.rs — assignedIssues, createdIssues, notifications. Requires LINEAR_API_KEY.</div>
+    <div class="text-xs text-slate-400 mt-2">No cursor — status sync re-checks every tracked link in full each cycle.</div>
   </div>
 </div>
 {% endblock %}

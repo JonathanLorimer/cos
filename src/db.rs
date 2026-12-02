@@ -690,3 +690,38 @@ pub fn delete_linear_ticket(db: &Db, identifier: &str) -> Result<()> {
     )?;
     Ok(())
 }
+
+// --- retention: clear stale entries per source ---
+
+// github_links/commitments/mentions only ever originate from Slack
+// extraction (see extraction.rs::run_messages) — github.rs only updates
+// `status`/`last_synced` on rows that already exist, it never inserts. Uses
+// `first_seen`/`created_at` (set once, at extraction time) rather than
+// `last_synced` for github_links, since that column is bumped by every
+// GitHub status-sync cycle regardless of how old the entry actually is.
+pub fn clear_slack_entries_before(db: &Db, cutoff: &str) -> Result<usize> {
+    let conn = db.lock().unwrap();
+    let mut total = 0usize;
+    total += conn.execute(
+        "DELETE FROM github_links WHERE first_seen < ?1",
+        params![cutoff],
+    )?;
+    total += conn.execute(
+        "DELETE FROM commitments WHERE created_at < ?1",
+        params![cutoff],
+    )?;
+    total += conn.execute(
+        "DELETE FROM mentions WHERE created_at < ?1",
+        params![cutoff],
+    )?;
+    Ok(total)
+}
+
+pub fn clear_linear_entries_before(db: &Db, cutoff: &str) -> Result<usize> {
+    let conn = db.lock().unwrap();
+    let n = conn.execute(
+        "DELETE FROM linear_tickets WHERE last_synced < ?1",
+        params![cutoff],
+    )?;
+    Ok(n)
+}
